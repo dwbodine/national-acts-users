@@ -21,6 +21,8 @@ export default function OrderMobileRow(props: OrderRowProps) {
   const showOnlyEmails = props.ShowOnlyEmails;
   const showOnlyPhones = props.ShowOnlyPhones;
   const isAdmin = props.IsAdmin;
+  const showNonUsdColumns = props.ShowNonUsdColumns ?? false;
+  const hideExtendedFees = props.HideExtendedFees ?? false;
 
   let statusClass = '';
   if (order?.isDeleted) {
@@ -172,7 +174,9 @@ export default function OrderMobileRow(props: OrderRowProps) {
             <Col className="mobile-data">{ticketTypeRows}</Col>
           </Row>
           <Row
-            hidden={!isAdmin || !hasNonUsaOrders || hideRev || showOnlyEmails || showOnlyPhones}
+            hidden={
+              !showNonUsdColumns || !hasNonUsaOrders || hideRev || showOnlyEmails || showOnlyPhones
+            }
             className={revClass}
           >
             <Col xs={10} className="mobile-bold">
@@ -182,13 +186,17 @@ export default function OrderMobileRow(props: OrderRowProps) {
           </Row>
           <Row hidden={hideRev || showOnlyEmails || showOnlyPhones} className={revClass}>
             <Col xs={10} className="mobile-bold">
-              Revenue<span hidden={!isAdmin || !hasNonUsaOrders}> (USD)</span>:
+              Revenue (USD):
             </Col>
             <Col className="mobile-data">${revenueUsd.toFixed(2)}</Col>
           </Row>
           <Row
             hidden={
-              !isAdmin || !hasNonUsaOrders || hideServiceFees || showOnlyEmails || showOnlyPhones
+              !showNonUsdColumns ||
+              !hasNonUsaOrders ||
+              hideServiceFees ||
+              showOnlyEmails ||
+              showOnlyPhones
             }
             className="no-print"
           >
@@ -197,16 +205,13 @@ export default function OrderMobileRow(props: OrderRowProps) {
             </Col>
             <Col className="mobile-data">{`${currencySymbol}${serviceFees.toFixed(2)}`}</Col>
           </Row>
-          <Row
-            hidden={!isAdmin || hideServiceFees || showOnlyEmails || showOnlyPhones}
-            className="no-print"
-          >
+          <Row hidden={hideServiceFees || showOnlyEmails || showOnlyPhones} className="no-print">
             <Col xs={10} className="mobile-bold">
-              Service Fees<span hidden={!isAdmin || !hasNonUsaOrders}> (USD)</span>:
+              Service Fees (USD):
             </Col>
             <Col className="mobile-data">${serviceFeesUsd.toFixed(2)}</Col>
           </Row>
-          {isAdmin &&
+          {!hideExtendedFees &&
             !hideServiceFees &&
             !showOnlyEmails &&
             !showOnlyPhones &&

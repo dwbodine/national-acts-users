@@ -19,7 +19,8 @@ export default function OrderRow(props: OrderRowProps) {
   const canCheckInTickets = props.CanCheckInTickets;
   const showOnlyEmails = props.ShowOnlyEmails;
   const showOnlyPhones = props.ShowOnlyPhones;
-  const isAdmin = props.IsAdmin ?? false;
+  const showNonUsdColumns = props.ShowNonUsdColumns ?? false;
+  const hideExtendedFees = props.HideExtendedFees ?? false;
 
   let statusClass = '';
   if (order?.isDeleted) {
@@ -138,7 +139,9 @@ export default function OrderRow(props: OrderRowProps) {
       <td hidden={showOnlyEmails || showOnlyPhones}>{order?.numTickets}</td>
       <td
         className={`pull-right${revClass}`}
-        hidden={!hasNonUsaOrders || hideRev || showOnlyEmails || showOnlyPhones}
+        hidden={
+          !showNonUsdColumns || !hasNonUsaOrders || hideRev || showOnlyEmails || showOnlyPhones
+        }
       >
         {`${currencySymbol}${revenue.toFixed(2)}`}
       </td>
@@ -147,17 +150,23 @@ export default function OrderRow(props: OrderRowProps) {
       </td>
       <td
         className="pull-right no-print"
-        hidden={!isAdmin || !hasNonUsaOrders || hideServiceFees || showOnlyEmails || showOnlyPhones}
+        hidden={
+          !showNonUsdColumns ||
+          !hasNonUsaOrders ||
+          hideServiceFees ||
+          showOnlyEmails ||
+          showOnlyPhones
+        }
       >
         {`${currencySymbol}${serviceFees.toFixed(2)}`}
       </td>
       <td
         className="pull-right no-print"
-        hidden={!isAdmin || hideServiceFees || showOnlyEmails || showOnlyPhones}
+        hidden={hideServiceFees || showOnlyEmails || showOnlyPhones}
       >
         ${serviceFeesUsd.toFixed(2)}
       </td>
-      {isAdmin &&
+      {!hideExtendedFees &&
         !hideServiceFees &&
         !showOnlyEmails &&
         !showOnlyPhones &&

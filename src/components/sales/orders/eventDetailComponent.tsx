@@ -429,10 +429,12 @@ export default function EventDetail(props: EditProps) {
             HasPhoneData={hasPhoneData}
             HideRevenue={hideRevItem}
             HideServiceFees={hideServiceFeeDisplay}
+            HideExtendedFees={!viewExtendedFees}
             CanCheckInTickets={canCheckInTickets}
             TicketTypes={currentDetailEvent?.ticketTypes}
             ShowOnlyEmails={showOnlyEmailsDisplay}
             ShowOnlyPhones={showOnlyPhonesDisplay}
+            ShowNonUsdColumns={hasNonUsaOrders && isAdmin}
             IsAdmin={user?.isAdmin ?? false}
           />,
         );
@@ -445,10 +447,12 @@ export default function EventDetail(props: EditProps) {
             HasPhoneData={hasPhoneData}
             HideRevenue={hideRevItem}
             HideServiceFees={hideServiceFeeDisplay}
+            HideExtendedFees={!viewExtendedFees}
             CanCheckInTickets={canCheckInTickets}
             TicketTypes={currentDetailEvent?.ticketTypes}
             ShowOnlyEmails={showOnlyEmailsDisplay}
             ShowOnlyPhones={showOnlyPhonesDisplay}
+            ShowNonUsdColumns={hasNonUsaOrders && isAdmin}
             IsAdmin={user?.isAdmin ?? false}
           />,
         );
@@ -906,6 +910,7 @@ export default function EventDetail(props: EditProps) {
                       <th hidden={showOnlyEmailsDisplay || showOnlyPhonesDisplay}># of tickets</th>
                       <th
                         hidden={
+                          !isAdmin ||
                           !hasNonUsaOrders ||
                           hideRevItem ||
                           showOnlyEmailsDisplay ||
@@ -919,7 +924,7 @@ export default function EventDetail(props: EditProps) {
                         hidden={hideRevItem || showOnlyEmailsDisplay || showOnlyPhonesDisplay}
                         className={revClass}
                       >
-                        Revenue<span hidden={!isAdmin || !hasNonUsaOrders}> (USD)</span>
+                        Revenue (USD)
                       </th>
                       <th
                         className="no-print"
@@ -937,21 +942,19 @@ export default function EventDetail(props: EditProps) {
                       <th
                         className="no-print"
                         hidden={
-                          !isAdmin ||
                           hideServiceFeeDisplay ||
                           !viewServiceFees ||
                           showOnlyEmailsDisplay ||
                           showOnlyPhonesDisplay
                         }
                       >
-                        Service Fees<span hidden={!isAdmin || !hasNonUsaOrders}> (USD)</span>
+                        Service Fees (USD)
                       </th>
-                      {isAdmin && !showOnlyEmailsDisplay && !showOnlyPhonesDisplay && (
+                      {!showOnlyEmailsDisplay && !showOnlyPhonesDisplay && (
                         <>
                           <th
                             className="no-print"
                             hidden={
-                              !isAdmin ||
                               hideServiceFeeDisplay ||
                               !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
@@ -963,7 +966,6 @@ export default function EventDetail(props: EditProps) {
                           <th
                             className="no-print"
                             hidden={
-                              !isAdmin ||
                               hideServiceFeeDisplay ||
                               !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
@@ -975,7 +977,6 @@ export default function EventDetail(props: EditProps) {
                           <th
                             className="no-print"
                             hidden={
-                              !isAdmin ||
                               hideServiceFeeDisplay ||
                               !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
@@ -987,7 +988,6 @@ export default function EventDetail(props: EditProps) {
                           <th
                             className="no-print"
                             hidden={
-                              !isAdmin ||
                               hideServiceFeeDisplay ||
                               !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
@@ -999,7 +999,6 @@ export default function EventDetail(props: EditProps) {
                           <th
                             className="no-print"
                             hidden={
-                              !isAdmin ||
                               hideServiceFeeDisplay ||
                               !viewExtendedFees ||
                               showOnlyEmailsDisplay ||

@@ -355,10 +355,12 @@ export interface OrderRowProps {
   HasPhoneData?: boolean;
   HideRevenue?: boolean;
   HideServiceFees?: boolean;
+  HideExtendedFees?: boolean;
   CanCheckInTickets?: boolean;
   ShowOnlyEmails?: boolean;
   ShowOnlyPhones?: boolean;
   IsAdmin?: boolean;
+  ShowNonUsdColumns?: boolean;
 }
 
 export interface SpeakerProps {
