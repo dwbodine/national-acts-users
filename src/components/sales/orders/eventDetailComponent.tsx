@@ -127,6 +127,7 @@ export default function EventDetail(props: EditProps) {
   const [viewInactiveOrders, setViewInactiveOrders] = useState(false);
   const [viewDeletedOrders, setViewDeletedOrders] = useState(false);
   const [viewServiceFees, setViewServiceFees] = useState(false);
+  const [viewExtendedFees, setViewExtendedFees] = useState(false);
   const [viewRevenueData, setViewRevenueData] = useState(false);
   const [viewRevenueControls, setViewRevenueControls] = useState(false);
   const [canExportCustomerData, setCanExportCustomerData] = useState(false);
@@ -167,12 +168,14 @@ export default function EventDetail(props: EditProps) {
     const vInactive = userHasPermission(user, EnumPermission.ViewInactiveEvents);
     const vDeleted = userHasPermission(user, EnumPermission.ViewDeletedEvents);
     const vFees = userHasPermission(user, EnumPermission.ViewServiceFees);
+    const vEFees = userHasPermission(user, EnumPermission.ViewExtendedFees);
     const vRevControls = userHasPermission(user, EnumPermission.ViewRevenueControls);
     const vRevData = userHasPermission(user, EnumPermission.ViewRevenueData);
 
     setViewInactiveOrders(vInactive);
     setViewDeletedOrders(vDeleted);
     setViewServiceFees(vFees);
+    setViewExtendedFees(vEFees);
     setViewRevenueControls(vRevControls);
     setViewRevenueData(vRevData);
 
@@ -950,7 +953,7 @@ export default function EventDetail(props: EditProps) {
                             hidden={
                               !isAdmin ||
                               hideServiceFeeDisplay ||
-                              !viewServiceFees ||
+                              !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
                               showOnlyPhonesDisplay
                             }
@@ -962,7 +965,7 @@ export default function EventDetail(props: EditProps) {
                             hidden={
                               !isAdmin ||
                               hideServiceFeeDisplay ||
-                              !viewServiceFees ||
+                              !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
                               showOnlyPhonesDisplay
                             }
@@ -974,7 +977,7 @@ export default function EventDetail(props: EditProps) {
                             hidden={
                               !isAdmin ||
                               hideServiceFeeDisplay ||
-                              !viewServiceFees ||
+                              !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
                               showOnlyPhonesDisplay
                             }
@@ -986,7 +989,7 @@ export default function EventDetail(props: EditProps) {
                             hidden={
                               !isAdmin ||
                               hideServiceFeeDisplay ||
-                              !viewServiceFees ||
+                              !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
                               showOnlyPhonesDisplay
                             }
@@ -998,7 +1001,7 @@ export default function EventDetail(props: EditProps) {
                             hidden={
                               !isAdmin ||
                               hideServiceFeeDisplay ||
-                              !viewServiceFees ||
+                              !viewExtendedFees ||
                               showOnlyEmailsDisplay ||
                               showOnlyPhonesDisplay
                             }

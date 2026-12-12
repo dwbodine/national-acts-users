@@ -34,3 +34,5 @@ export enum ArtistTemplate {
   NewTemplateFullHeader = 2,
   NewTemplateThumbnailHeader = 3,
 }
+
+export const ReadOnlyRoles: number[] = [1, 2, 3, 4, 9];

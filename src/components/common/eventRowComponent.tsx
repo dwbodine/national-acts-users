@@ -12,12 +12,12 @@ export default function EventRow(props: EventRowProps) {
   const hideRevItem = props.HideRevenue;
   const hideSellerRate = props.HideSellerRate;
   const hideServiceFees = props.HideServiceFees;
+  const hideExtendedFees = props.HideExtendedFees;
   const showNonUsdColumns = props.ShowNonUsdColumns;
   const showNotes = props.ShowNotes;
   const showNoteDialog = props.OnShowNoteDialog;
   const { getLocation } = useGetLocation();
   const id = `event_${vipEvent.eventId}`;
-  const isAdmin = props.IsAdmin ?? false;
 
   const venueName = vipEvent.venue?.name;
   let location = '';
@@ -65,23 +65,20 @@ export default function EventRow(props: EventRowProps) {
       <td className="pull-right">{vipEvent.totalTickets}</td>
       <td className="pull-right">{vipEvent.numTicketsRefunded ?? 0}</td>
       <td className="pull-right">{vipEvent.numTicketsComped ?? 0}</td>
-      <td className={revClass} hidden={!isAdmin || !showNonUsdColumns || hideRevItem}>
+      <td className={revClass} hidden={!showNonUsdColumns || hideRevItem}>
         {hasNonUsaOrders && `${currencySymbol}${revenue.toFixed(2)}`}
       </td>
       <td className={revClass} hidden={hideRevItem}>
         ${revenueUsd.toFixed(2)}
       </td>
-      <td
-        className="pull-right no-print"
-        hidden={!isAdmin || !showNonUsdColumns || hideServiceFees}
-      >
+      <td className="pull-right no-print" hidden={!showNonUsdColumns || hideServiceFees}>
         {hasNonUsaOrders && `${currencySymbol}${serviceFees.toFixed(2)}`}
       </td>
       <td className="pull-right no-print" hidden={hideServiceFees}>
         ${serviceFeesUsd.toFixed(2)}
       </td>
-      {isAdmin &&
-        !hideServiceFees &&
+      {!hideServiceFees &&
+        !hideExtendedFees &&
         getEventOrderFees(vipEvent.orders).map(({ field, display }) => (
           <td key={field} className="pull-right no-print">
             {display}

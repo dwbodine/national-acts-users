@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import { Button, Checkbox, Table } from 'rsuite';
 
 import PageHeader from '@/components/common/PageHeaderComponent';
+import { ReadOnlyRoles } from '@/constants';
 import { useDeleteRoles } from '@/hooks/admin/useDeleteRoles';
 import { useGetAllRoles } from '@/hooks/admin/useGetAllRoles';
 import { setReloadRoles, setRoles, setSelectedRole } from '@/lib/adminSelectionSlice';
@@ -118,7 +119,7 @@ export default function AdminRolesIndex() {
             <HeaderCell> </HeaderCell>
             <Cell>
               {(rowData: Role) =>
-                rowData.roleId > 4 ? (
+                !ReadOnlyRoles.includes(rowData.roleId) ? (
                   <Checkbox
                     id={rowData.roleId.toString()}
                     checked={selectedRoles.includes(rowData.roleId)}

@@ -131,6 +131,7 @@ export interface EventRowProps {
   HideRevenue?: boolean;
   HideSellerRate?: boolean;
   HideServiceFees?: boolean;
+  HideExtendedFees?: boolean;
   ShowNotes?: boolean;
   CanCheckInTickets?: boolean;
   IsAdmin?: boolean;

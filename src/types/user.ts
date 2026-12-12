@@ -64,6 +64,7 @@ export enum EnumPermission {
   ViewTourSelect = 13,
   ViewVIPItinerary = 14,
   UploadFanMoments = 15,
+  ViewExtendedFees = 16,
 }
 
 export type User = {

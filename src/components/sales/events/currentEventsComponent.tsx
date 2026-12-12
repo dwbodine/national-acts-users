@@ -60,6 +60,7 @@ export default function CurrentEvents() {
   const [viewRevenueControls, setViewRevenueControls] = useState(false);
   const [viewRevenueData, setViewRevenueData] = useState(false);
   const [viewServiceFees, setViewServiceFees] = useState(false);
+  const [viewExtendedFees, setViewExtendedFees] = useState(false);
   const [canCheckInTickets, setCanCheckInTickets] = useState(false);
   const [alwaysShowRevenue, setAlwaysShowRevenue] = useState(false);
 
@@ -113,6 +114,7 @@ export default function CurrentEvents() {
       setViewRevenueControls(vRevenueControls);
       setViewRevenueData(vRevenueData);
       setViewServiceFees(userHasPermission(user, EnumPermission.ViewServiceFees));
+      setViewExtendedFees(userHasPermission(user, EnumPermission.ViewExtendedFees));
       setCanCheckInTickets(
         !user.disableCheckIn && userHasPermission(user, EnumPermission.CheckInUsers),
       );
@@ -200,6 +202,7 @@ export default function CurrentEvents() {
     alwaysShowRevenue,
     viewRevenueData,
     viewServiceFees,
+    viewExtendedFees,
     user,
     debouncedResults,
     windowSizeJson,
@@ -288,6 +291,7 @@ export default function CurrentEvents() {
             IsAdmin={user?.isAdmin ?? false}
             HideSellerRate={hideSellerRate}
             ShowNonUsdColumns={hasNonUsaOrders && isAdmin}
+            HideExtendedFees={!viewExtendedFees}
           />,
         );
       } else {
@@ -300,6 +304,7 @@ export default function CurrentEvents() {
             IsAdmin={user?.isAdmin ?? false}
             HideSellerRate={hideSellerRate}
             ShowNonUsdColumns={hasNonUsaOrders && isAdmin}
+            HideExtendedFees={!viewExtendedFees}
           />,
         );
       }
@@ -392,7 +397,7 @@ export default function CurrentEvents() {
                         Revenue
                       </th>
                       <th className={revClass} hidden={hideRevItem}>
-                        Revenue<span hidden={!isAdmin || !hasNonUsaOrders}> (USD)</span>
+                        Revenue (USD)
                       </th>
                       <th
                         className="no-print"
@@ -400,18 +405,18 @@ export default function CurrentEvents() {
                       >
                         Service Fees
                       </th>
-                      <th className="no-print" hidden={!isAdmin || hideServiceFees}>
-                        Service Fees<span hidden={!isAdmin || !hasNonUsaOrders}> (USD)</span>
+                      <th className="no-print" hidden={hideServiceFees}>
+                        Service Fees (USD)
                       </th>
-                      {isAdmin &&
-                        !hideServiceFees &&
+                      {!hideServiceFees &&
+                        viewExtendedFees &&
                         eventOrderFeeColumns.map(([field, label]) => (
                           <th key={field} className="no-print">
                             {label}
                           </th>
                         ))}
                       <th className={revClass} hidden={hideRevItem || hideSellerRate}>
-                        Net Revenue<span hidden={!isAdmin || !hasNonUsaOrders}> (USD)</span>
+                        Net Revenue<span hidden={hideRevItem || !hasNonUsaOrders}> (USD)</span>
                       </th>
                     </tr>
                   </thead>
@@ -437,11 +442,11 @@ export default function CurrentEvents() {
                       >
                         &nbsp;
                       </td>
-                      <td className="pull-right no-print" hidden={!isAdmin || hideServiceFees}>
+                      <td className="pull-right no-print" hidden={hideServiceFees}>
                         ${totalServiceFeesUsd.toFixed(2)}
                       </td>
-                      {isAdmin &&
-                        !hideServiceFees &&
+                      {!hideServiceFees &&
+                        viewExtendedFees &&
                         eventOrderFeeColumns.map(([field]) => (
                           <td key={field} className="no-print">
                             &nbsp;

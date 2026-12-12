@@ -18,6 +18,7 @@ export default function EventMobileRow(props: EventRowProps) {
   const hideRevItem = props.HideRevenue;
   const hideSellerRate = props.HideSellerRate;
   const hideServiceFees = props.HideServiceFees;
+  const hideExtendedFees = props.HideExtendedFees;
   const showNonUsdColumns = props.ShowNonUsdColumns;
   const canCheckInTickets = props.CanCheckInTickets;
   const showNotes = props.ShowNotes;
@@ -159,8 +160,7 @@ export default function EventMobileRow(props: EventRowProps) {
             </Col>
             <Col className="mobile-data">${serviceFeesUsd.toFixed(2)}</Col>
           </Row>
-          {isAdmin &&
-            !hideServiceFees &&
+          {!hideExtendedFees &&
             getEventOrderFees(vipEvent.orders).map(({ field, label, display }) => (
               <Row key={field} className="no-print">
                 <Col className="mobile-bold">{label}:</Col>
