@@ -991,8 +991,25 @@ export default function AdminOrderEdit(props: EditProps) {
             <span className="title">Ticket Revenue (USD):</span>{' '}
             {(currentAdminSelection.selectedOrder?.revenueUsd ?? 0).toFixed(2)}
             <br />
+            <br />
+            <span className="title">Fee Data:</span> <br />
             <span className="title">Service Fee Revenue (USD):</span>{' '}
             {(currentAdminSelection.selectedOrder?.serviceFeesUsd ?? 0).toFixed(2)}
+            <br />
+            <span className="title">TS Processing Fee (USD):</span>{' '}
+            {Number(currentAdminSelection.selectedOrder?.partnerProcessingFee ?? 0).toFixed(2)}
+            <br />
+            <span className="title">Stripe Processing Fee (USD):</span>{' '}
+            {Number(currentAdminSelection.selectedOrder?.stripeProcessingFee ?? 0).toFixed(2)}
+            <br />
+            <span className="title">Insurance (USD):</span>{' '}
+            {Number(currentAdminSelection.selectedOrder?.insurance ?? 0).toFixed(2)}
+            <br />
+            <span className="title">Radar Fee (USD):</span>{' '}
+            {Number(currentAdminSelection.selectedOrder?.radarFee ?? '0').toFixed(2)}
+            <br />
+            <span className="title">Net Service Fees (USD):</span>{' '}
+            {Number(currentAdminSelection.selectedOrder?.netServiceFees ?? '0').toFixed(2)}
             <br />
           </Col>
         </Row>
