@@ -22,11 +22,11 @@ describe.each([
   ['desktop', OrderRow],
   ['mobile', OrderMobileRow],
 ] as const)('%s order fees', (_, Component) => {
-  it('shows fees for admins when service fees are visible', () => {
+  it('shows extended fees when fee visibility controls allow them', () => {
     render(
       <table>
         <tbody>
-          <Component Order={order} IsAdmin HideRevenue HideServiceFees={false} />
+          <Component Order={order} HideExtendedFees={false} HideRevenue HideServiceFees={false} />
         </tbody>
       </table>,
     );
@@ -35,19 +35,21 @@ describe.each([
     }
   });
 
-  it.each([{}, { IsAdmin: true, ShowOnlyEmails: true }, { IsAdmin: true, ShowOnlyPhones: true }])(
-    'omits fee data outside the admin detail view (%j)',
-    (props) => {
-      render(
-        <table>
-          <tbody>
-            <Component Order={order} {...props} />
-          </tbody>
-        </table>,
-      );
-      expect(screen.queryByText('$3.45')).not.toBeInTheDocument();
-    },
-  );
+  it.each([
+    { HideExtendedFees: true },
+    { HideServiceFees: true },
+    { ShowOnlyEmails: true },
+    { ShowOnlyPhones: true },
+  ])('omits extended fee data when hidden or showing only contact details (%j)', (props) => {
+    render(
+      <table>
+        <tbody>
+          <Component Order={order} {...props} />
+        </tbody>
+      </table>,
+    );
+    expect(screen.queryByText('$3.45')).not.toBeInTheDocument();
+  });
 
   it('distinguishes zero from missing fees', () => {
     render(

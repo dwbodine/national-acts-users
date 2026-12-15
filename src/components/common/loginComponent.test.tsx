@@ -130,8 +130,10 @@ describe('LoginComponent', () => {
 
     render(<LoginComponent />);
 
-    await user.type(screen.getByPlaceholderText('username'), 'admin@example.com');
-    await user.type(screen.getByPlaceholderText('password'), 'secret123');
+    await user.click(screen.getByPlaceholderText('username'));
+    await user.paste('admin@example.com');
+    await user.click(screen.getByPlaceholderText('password'));
+    await user.paste('secret123');
     await user.click(screen.getByRole('button', { name: 'Login' }));
 
     await waitFor(() => {
@@ -155,8 +157,10 @@ describe('LoginComponent', () => {
 
     render(<LoginComponent />);
 
-    await user.type(screen.getByPlaceholderText('username'), 'admin@example.com');
-    await user.type(screen.getByPlaceholderText('password'), 'wrong-password');
+    await user.click(screen.getByPlaceholderText('username'));
+    await user.paste('admin@example.com');
+    await user.click(screen.getByPlaceholderText('password'));
+    await user.paste('wrong-password');
     await user.click(screen.getByRole('button', { name: 'Login' }));
 
     expect(await screen.findByText('Invalid username or password')).toBeInTheDocument();
