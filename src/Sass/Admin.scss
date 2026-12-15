@@ -135,7 +135,7 @@ a.edit-event-link {
 
 .admin-setting-title {
   font-weight: bold;
-  margin-bottom: 5px;
+  margin: 10px 0 5px 0;
 }
 
 .admin-current-file-title {
@@ -347,6 +347,10 @@ a.edit-event-link {
   margin: 0;
 }
 
+.adminEventTextArea {
+  width: 1024px;
+}
+
 @media (max-width: 1400px) {
   .admin-container {
     padding: 15px 0 0 10px;
@@ -356,6 +360,12 @@ a.edit-event-link {
 @media (max-width: 1200px) {
   .refresh-results-header-col {
     margin-bottom: 25px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .adminEventTextArea {
+    width: 100%;
   }
 }
 

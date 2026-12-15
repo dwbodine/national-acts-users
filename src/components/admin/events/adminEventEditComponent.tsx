@@ -1,6 +1,6 @@
 'use client';
 
-import moment from 'moment';
+import moment from 'moment-timezone';
 import { useRouter } from 'next/navigation';
 import { ReactElement, useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -12,6 +12,8 @@ import {
   DatePicker,
   Input,
   Modal,
+  Radio,
+  RadioGroup,
   Row,
   SelectPicker,
   TimePicker,
@@ -20,7 +22,7 @@ import { ItemDataType } from 'rsuite/esm/internals/types';
 
 import PageHeader from '@/components/common/PageHeaderComponent';
 import Textarea from '@/components/common/Textarea';
-import { ImageType } from '@/constants';
+import { ImageType, VipConfirmationTextDefault } from '@/constants';
 import { useAddCompedOrder } from '@/hooks/admin/useAddCompOrder';
 import { useAddNote } from '@/hooks/admin/useAddNote';
 import { useGetAllCountries } from '@/hooks/admin/useGetAllCountries';
@@ -62,6 +64,7 @@ import {
   ModifyOrderResponse,
 } from '@/types/responses';
 import { hasTicketSocketEvent, selectTicketPartnerEvent } from '@/utils/ticketPartnerUtils';
+import { getVipAutoDisablePickerValue, getVipAutoDisableTime } from '@/utils/vipAutoDisableTime';
 
 import ConfirmationDialog from '../../common/confirmationDialogComponent';
 import AdminFileUpload from '../common/adminFileUploadComponent';
@@ -492,13 +495,42 @@ export default function AdminEventEdit(props: EditProps) {
     markDirty();
   };
 
-  const setDisableVipLinkButton = (isDisabled: boolean) => {
+  const setDisableVipLinkButton = (isDisabled: boolean, autoDisable: boolean = false) => {
     if (!currentAdminSelection || !currentAdminSelection.selectedEvent) {
       return;
     }
     const currentEvent: VipEvent = { ...currentAdminSelection.selectedEvent };
+    const venueTimezone = currentEvent.venue?.timezone;
+    if (autoDisable && (!venueTimezone || !moment.tz.zone(venueTimezone))) {
+      return;
+    }
     currentEvent.disableVipLinkButton = isDisabled;
+    currentEvent.vipAutoDisableTime = isDisabled
+      ? null
+      : autoDisable
+        ? (currentEvent.vipAutoDisableTime ??
+          getVipAutoDisableTime(
+            currentEvent.eventDate,
+            moment().startOf('day').toDate(),
+            venueTimezone as string,
+          ))
+        : undefined;
     dispatch(setAdminEvent(currentEvent));
+    markDirty();
+  };
+
+  const onVipAutoDisableTimeChange = (date: Date | null) => {
+    const event = currentAdminSelection.selectedEvent;
+    if (!date || !event?.venue?.timezone || !moment.tz.zone(event.venue.timezone)) {
+      return;
+    }
+    dispatch(
+      setAdminEvent({
+        ...event,
+        disableVipLinkButton: false,
+        vipAutoDisableTime: getVipAutoDisableTime(event.eventDate, date, event.venue.timezone),
+      }),
+    );
     markDirty();
   };
 
@@ -529,6 +561,24 @@ export default function AdminEventEdit(props: EditProps) {
     const currentEvent: VipEvent = { ...currentAdminSelection.selectedEvent };
     currentEvent.externalUrl = url.trim().length > 0 ? url : undefined;
     dispatch(setAdminEvent(currentEvent));
+    markDirty();
+  };
+
+  const setDisableVipConfirm = (disabled: boolean) => {
+    const event = currentAdminSelection.selectedEvent;
+    if (!event) {
+      return;
+    }
+    dispatch(setAdminEvent({ ...event, disableVipConfirm: disabled }));
+    markDirty();
+  };
+
+  const setVipConfirmText = (text: string) => {
+    const event = currentAdminSelection.selectedEvent;
+    if (!event) {
+      return;
+    }
+    dispatch(setAdminEvent({ ...event, vipConfirmText: text }));
     markDirty();
   };
 
@@ -1510,18 +1560,21 @@ export default function AdminEventEdit(props: EditProps) {
         </Row>
         <Row>
           <Col>
-            <span className="edit-event-link">VIP Link</span>
-            <a
-              target="_blank"
-              className="edit-event-link"
-              hidden={!externalVipLink}
-              href={externalVipLink}
-            >
-              Visit
-            </a>
+            <div>
+              <span className="edit-event-link">VIP Link</span>
+              <a
+                target="_blank"
+                className="edit-event-link"
+                hidden={!externalVipLink}
+                href={externalVipLink}
+              >
+                Visit
+              </a>
+            </div>
             <Textarea
               rows={3}
               id="externalVipLink"
+              className="adminEventTextArea"
               onChange={setExternalVipLink}
               value={externalVipLink ?? ''}
               placeholder="VIP/Website Link (VIP tickets)"
@@ -1530,13 +1583,108 @@ export default function AdminEventEdit(props: EditProps) {
         </Row>
         <Row>
           <Col>
-            <span className="edit-event-link">Tickets Link</span>
-            <a target="_blank" className="edit-event-link" hidden={!externalUrl} href={externalUrl}>
-              Visit
-            </a>
+            <RadioGroup
+              inline
+              style={{ display: 'flex', alignItems: 'center' }}
+              name="vipButtonMode"
+              aria-label="VIP button availability"
+              value={
+                disableVipLinkButton
+                  ? 'disabled'
+                  : selectedEvent?.vipAutoDisableTime
+                    ? 'auto'
+                    : 'enabled'
+              }
+              onChange={(value) => setDisableVipLinkButton(value === 'disabled', value === 'auto')}
+            >
+              <Radio value="enabled">Do Not Disable "VIP" Link</Radio>
+              <Radio value="disabled">Disable "VIP"</Radio>
+              <Radio
+                value="auto"
+                disabled={
+                  !selectedEvent?.venue?.timezone || !moment.tz.zone(selectedEvent.venue.timezone)
+                }
+              >
+                Auto Disable "VIP" at:
+              </Radio>
+              <TimePicker
+                aria-label="VIP auto-disable time"
+                format="hh:mm aa"
+                value={
+                  selectedEvent?.vipAutoDisableTime && selectedEvent.venue?.timezone
+                    ? getVipAutoDisablePickerValue(
+                        selectedEvent.vipAutoDisableTime,
+                        selectedEvent.venue.timezone,
+                      )
+                    : moment().startOf('day').toDate()
+                }
+                onChange={onVipAutoDisableTimeChange}
+                disabled={
+                  disableVipLinkButton ||
+                  !selectedEvent?.vipAutoDisableTime ||
+                  !selectedEvent?.venue?.timezone ||
+                  !moment.tz.zone(selectedEvent.venue.timezone)
+                }
+                cleanable={false}
+                showMeridiem
+              />{' '}
+              &nbsp;(in venue local time zone)
+            </RadioGroup>
+            <div className="admin-setting-title">
+              Alternate text for VIP Button (10 chars or less)
+            </div>
+            <Input
+              value={disableVipLinkReason ?? ''}
+              onChange={setDisableVipLinkReason}
+              className="form-control"
+              placeholder="Alternate text for VIP button"
+            />
+          </Col>
+        </Row>
+        <Row>
+          <Col>
+            <Checkbox
+              checked={selectedEvent?.disableVipConfirm ?? false}
+              onChange={(_, checked) => setDisableVipConfirm(checked)}
+            >
+              Disable VIP confirmation dialog
+            </Checkbox>
+            <div className="admin-setting-title">
+              VIP confirmation text (will override the default)
+            </div>
+            <Textarea
+              id="vipConfirmText"
+              className="adminEventTextArea"
+              rows={3}
+              value={selectedEvent?.vipConfirmText ?? ''}
+              onChange={setVipConfirmText}
+              placeholder="VIP confirmation text"
+            />
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <Button onClick={() => setVipConfirmText(VipConfirmationTextDefault)}>
+                Insert Default
+              </Button>
+              <Button onClick={() => setVipConfirmText('')}>Clear</Button>
+            </div>
+          </Col>
+        </Row>
+        <Row>
+          <Col>
+            <div>
+              <span className="edit-event-link">Tickets Link</span>
+              <a
+                target="_blank"
+                className="edit-event-link"
+                hidden={!externalUrl}
+                href={externalUrl}
+              >
+                Visit
+              </a>
+            </div>
             <Textarea
               rows={3}
               id="externalUrl"
+              className="adminEventTextArea"
               onChange={setExternalUrl}
               value={externalUrl ?? ''}
               placeholder="Ticket/Website Link (regular tickets)"
@@ -1562,31 +1710,16 @@ export default function AdminEventEdit(props: EditProps) {
             />
           </Col>
         </Row>
+
         <Row>
           <Col>
-            <Checkbox
-              checked={disableVipLinkButton}
-              onChange={(_, checked) => setDisableVipLinkButton(checked)}
-            >
-              Disable "VIP" button
-            </Checkbox>
-            <div className="admin-setting-title">
-              Alternate text for VIP Button (10 chars or less)
+            <div>
+              <span className="edit-event-link">Event Note (shows in newer templates):</span>
             </div>
-            <Input
-              value={disableVipLinkReason ?? ''}
-              onChange={setDisableVipLinkReason}
-              className="form-control"
-              placeholder="Alternate text for VIP button"
-            />
-          </Col>
-        </Row>
-        <Row>
-          <Col>
-            <span className="edit-event-link">Event Note (shows in newer templates):</span>
             <Textarea
               rows={3}
               id="eventNote"
+              className="adminEventTextArea"
               onChange={setEventNote}
               value={eventNote ?? ''}
               placeholder="Event Note"
@@ -1594,24 +1727,30 @@ export default function AdminEventEdit(props: EditProps) {
           </Col>
         </Row>
         <Row hidden={isExternalEvent}>
-          <Col xs={2}>Check-in location:</Col>
-          <Col xs={10}>
+          <Col>
+            <div>
+              <span className="edit-event-link">Check-in location:</span>
+            </div>
             <Textarea
               rows={3}
               id="checkInLocation"
+              className="adminEventTextArea"
               onChange={onCheckInLocationChange}
               value={checkInLocation ?? ''}
             />
           </Col>
         </Row>
         <Row hidden={isExternalEvent}>
-          <Col xs={2}>Check-in notes:</Col>
-          <Col xs={10}>
+          <Col xs={2}>
+            <div>
+              <span className="edit-event-link">Check-in notes:</span>
+            </div>
             <Textarea
               id="checkInNotes"
               rows={5}
               onChange={onCheckInNotesChange}
               value={checkInNotes ?? ''}
+              className="adminEventTextArea"
             />
           </Col>
         </Row>

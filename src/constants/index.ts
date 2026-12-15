@@ -36,3 +36,6 @@ export enum ArtistTemplate {
 }
 
 export const ReadOnlyRoles: number[] = [1, 2, 3, 4, 9];
+
+export const VipConfirmationTextDefault =
+  'I understand this is a VIP Upgrade and does not include a concert ticket. A separate concert ticket must be purchased to attend the meet and greet and show.  I also understand that the sales of all VIP Packages are final and are nonrefundable unless the event has been canceled.';

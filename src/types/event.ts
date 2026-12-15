@@ -249,6 +249,9 @@ export interface VipEvent {
   netRevenueUsd?: number;
   excludeFromDashboard?: boolean;
   eventNote?: string;
+  disableVipConfirm?: boolean;
+  vipConfirmText?: string;
+  vipAutoDisableTime?: string | null;
 }
 
 export interface TicketSocketRefreshHistory {
