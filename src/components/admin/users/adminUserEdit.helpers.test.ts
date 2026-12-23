@@ -47,6 +47,8 @@ describe('adminUserEdit helpers', () => {
       lastName: 'Doe',
       mobile: '555-1111',
       notes: 'Original notes',
+      sendNightlyEventReport: false,
+      nightlyEventReportEmail: '',
       password: undefined,
       requireResetPassword: true,
       sendEmailReset: false,

@@ -66,6 +66,8 @@ export default function AdminUserEdit() {
   const [sendEmailReset, setSendEmailReset] = useState<boolean>(false);
   const [sendTextReset, setSendTextReset] = useState<boolean>(false);
   const [disableCheckIn, setDisableCheckIn] = useState<boolean>(false);
+  const [sendNightlyEventReport, setSendNightlyEventReport] = useState(false);
+  const [nightlyEventReportEmail, setNightlyEventReportEmail] = useState('');
   const router = useRouter();
 
   const goBack = useCallback(() => {
@@ -104,6 +106,8 @@ export default function AdminUserEdit() {
       setSendTextReset(nextValues.sendTextReset);
       setDisableCheckIn(nextValues.disableCheckIn);
       setEditPassword(nextValues.editPassword);
+      setSendNightlyEventReport(nextValues.sendNightlyEventReport ?? false);
+      setNightlyEventReportEmail(nextValues.nightlyEventReportEmail ?? '');
       void getSellers().then((response: GetSellersResponse) => {
         setAllSellers(response.sellers);
         void getAllRoles().then((resp: GetRolesResponse) => {
@@ -239,6 +243,8 @@ export default function AdminUserEdit() {
       sendTextReset,
       username,
       editPassword,
+      sendNightlyEventReport,
+      nightlyEventReportEmail,
     };
 
     const validationError = validateAdminUserSubmission(selectedUser, users, formValues);
@@ -391,6 +397,24 @@ export default function AdminUserEdit() {
           <Checkbox checked={disableCheckIn} onChange={(_, checked) => setDisableCheckIn(checked)}>
             Disable check-in permission?
           </Checkbox>
+        </div>
+        <div className="admin-user-row" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Checkbox
+            checked={sendNightlyEventReport}
+            onChange={(_, checked) => setSendNightlyEventReport(checked)}
+          >
+            Send nightly event report to:
+          </Checkbox>
+          <Input
+            id="nightlyEventReportEmail"
+            aria-label="Nightly event report email (optional)"
+            type="email"
+            value={nightlyEventReportEmail}
+            onChange={setNightlyEventReportEmail}
+            disabled={!sendNightlyEventReport}
+            className="form-control-report-email"
+            placeholder="Nightly event report email (optional)"
+          />
         </div>
         <div hidden={currentAdminSelection.selectedUser.isAdmin} className="admin-user-row">
           <span>Sellers:</span>

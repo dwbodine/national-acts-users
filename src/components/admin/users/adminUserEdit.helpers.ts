@@ -12,6 +12,8 @@ export type AdminUserFormValues = {
   requireResetPassword: boolean;
   sendEmailReset: boolean;
   sendTextReset: boolean;
+  sendNightlyEventReport?: boolean;
+  nightlyEventReportEmail?: string;
   userId?: number;
   username?: string;
   editPassword: boolean;
@@ -32,6 +34,8 @@ export function getAdminUserFormValues(
     requireResetPassword: selectedUser.requireResetPassword ?? true,
     sendEmailReset: selectedUser.sendEmailReset ?? false,
     sendTextReset: selectedUser.sendTextReset ?? false,
+    sendNightlyEventReport: selectedUser.sendNightlyEventReport ?? false,
+    nightlyEventReportEmail: selectedUser.nightlyEventReportEmail ?? '',
     userId: selectedUser.userId,
     username: selectedUser.username ?? '',
     editPassword: editPassword,
@@ -169,6 +173,8 @@ export function buildUserUpdatePayload(selectedUser: User, values: AdminUserForm
     requireResetPassword: values.requireResetPassword,
     sendEmailReset: values.sendEmailReset,
     sendTextReset: values.sendTextReset,
+    sendNightlyEventReport: values.sendNightlyEventReport ?? false,
+    nightlyEventReportEmail: values.nightlyEventReportEmail ?? '',
     username: values.username ?? '',
   };
 

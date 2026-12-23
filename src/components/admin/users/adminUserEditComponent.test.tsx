@@ -233,6 +233,49 @@ describe('AdminUserEdit', () => {
     adminUserEditMocks.deleteUser.mockResolvedValue({ success: true });
   });
 
+  it('enables the optional report email and saves nightly report preferences', async () => {
+    const user = userEvent.setup();
+    render(<AdminUserEdit />);
+    await waitFor(() => expect(adminUserEditMocks.getAllRoles).toHaveBeenCalled());
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Send nightly event report?' });
+    const email = screen.getByLabelText('Nightly event report email (optional)');
+    expect(checkbox).not.toBeChecked();
+    expect(email).toBeDisabled();
+    await user.click(checkbox);
+    expect(email).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(adminUserEditMocks.updateUser).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sendNightlyEventReport: true, nightlyEventReportEmail: '' }),
+    );
+    await user.type(email, 'reports@example.com');
+    await user.click(checkbox);
+    expect(email).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(adminUserEditMocks.updateUser).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        sendNightlyEventReport: false,
+        nightlyEventReportEmail: 'reports@example.com',
+      }),
+    );
+  });
+
+  it('loads saved nightly report preferences', async () => {
+    adminStateRef.state = buildAdminState({
+      selectedUser: buildUser({
+        sendNightlyEventReport: true,
+        nightlyEventReportEmail: 'saved@example.com',
+      }),
+    });
+    render(<AdminUserEdit />);
+    await waitFor(() => expect(adminUserEditMocks.getAllRoles).toHaveBeenCalled());
+    expect(screen.getByRole('checkbox', { name: 'Send nightly event report?' })).toBeChecked();
+    expect(screen.getByLabelText('Nightly event report email (optional)')).toBeEnabled();
+    expect(screen.getByLabelText('Nightly event report email (optional)')).toHaveValue(
+      'saved@example.com',
+    );
+  });
+
   it('redirects back to the user list when no user is selected', async () => {
     adminStateRef.state = buildAdminState({
       selectedUser: undefined,

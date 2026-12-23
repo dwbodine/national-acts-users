@@ -87,6 +87,8 @@ export type User = {
   sendTextReset?: boolean;
   disableCheckIn?: boolean;
   lastUpdate?: string;
+  sendNightlyEventReport?: boolean;
+  nightlyEventReportEmail?: string;
 };
 
 export type DateRange = {
