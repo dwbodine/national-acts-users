@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { toast } from 'react-toastify';
 import { Button, Col, Row, SelectPicker } from 'rsuite';
 import { ItemDataType } from 'rsuite/esm/internals/types';
 
@@ -17,10 +18,8 @@ import {
   setReloadEvents,
   setSelectedTourId,
 } from '@/lib/reportSelectionSlice';
-import { GetEventsResponse } from '@/types/responses';
 import { EnumPermission } from '@/types/user';
 import { downloadCsvFile } from '@/utils/downloadFile';
-import { exportCustomerDataToCsv, exportEventsToCsv } from '@/utils/eventUtils';
 import { getCsvFileNameFromReportSelection } from '@/utils/getFileNameFromReportSelection';
 
 import type { RootState } from '../../../lib/store';
@@ -44,11 +43,12 @@ export default function SalesBar() {
   const currentReportSelection = useSelector((state: RootState) => state.reportSelection);
   const hasEvents = (currentReportSelection?.currentEvents?.length ?? 0) > 0;
   const dateRangeTitle = 'Event date range';
-  const { getAllEvents } = useGetAllEvents();
+  const { getEventSummaryCsv, getCustomerDataCsv } = useGetAllEvents();
 
   const [viewInactiveEvents, setViewInactiveEvents] = useState(false);
   const [viewDeletedEvents, setViewDeletedEvents] = useState(false);
   const [viewServiceFees, setViewServiceFees] = useState(false);
+  const [viewExtendedFees, setViewExtendedFees] = useState(false);
   const [viewRevenueControls, setViewRevenueControls] = useState(false);
   const [canExportData, setCanExportData] = useState(false);
   const [canExportCustomerData, setCanExportCustomerData] = useState(false);
@@ -63,6 +63,26 @@ export default function SalesBar() {
 
   const handleItineraryClose = () => setVipItineraryOpen(false);
 
+  const downloadExport = async (
+    getCsv: () => Promise<{ csv?: string; error?: string }>,
+    fileName: string,
+  ) => {
+    dispatch(setIsLoading(true));
+    try {
+      const response = await getCsv();
+      if (response.error) {
+        toast.error(`Error: ${response.error}`);
+      } else if (response.csv !== undefined) {
+        downloadCsvFile(fileName, response.csv);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      toast.error(`Error exporting data: ${message}`);
+    } finally {
+      dispatch(setIsLoading(false));
+    }
+  };
+
   const exportEventData = () => {
     if (
       currentReportSelection &&
@@ -71,23 +91,13 @@ export default function SalesBar() {
       currentReportSelection.seller &&
       currentReportSelection.seller.sellerId > 0
     ) {
-      dispatch(setIsLoading(true));
-      void getAllEvents(0, 0, currentReportSelection.seller.sellerId).then(
-        (response: GetEventsResponse) => {
-          if (response && !response.error && response.events !== undefined) {
-            const showServiceFees = viewServiceFees && !currentReportSelection.hideServiceFees;
-            const showRevenueData = viewRevenueData && !currentReportSelection.hideRevenue;
-            const csvData = exportEventsToCsv(
-              response.events,
-              showServiceFees,
-              showRevenueData,
-              isAdmin,
-            );
-            const fileName = getCsvFileNameFromReportSelection(currentReportSelection);
-            downloadCsvFile(fileName, csvData);
-          }
-          dispatch(setIsLoading(false));
-        },
+      const sellerId = currentReportSelection.seller.sellerId;
+      const showServiceFees = viewServiceFees && !currentReportSelection.hideServiceFees;
+      const showRevenueData = viewRevenueData && !currentReportSelection.hideRevenue;
+      const showExtendedFees = viewExtendedFees && !currentReportSelection.hideServiceFees;
+      void downloadExport(
+        () => getEventSummaryCsv(sellerId, showServiceFees, showRevenueData, showExtendedFees),
+        getCsvFileNameFromReportSelection(currentReportSelection),
       );
     }
   };
@@ -100,38 +110,13 @@ export default function SalesBar() {
       currentReportSelection.seller &&
       currentReportSelection.seller.sellerId > 0
     ) {
-      dispatch(setIsLoading(true));
-      void getAllEvents(0, 0, currentReportSelection.seller.sellerId).then(
-        (response: GetEventsResponse) => {
-          if (response && !response.error && response.events !== undefined) {
-            const vipEvents = response.events;
-            const hasPhoneData = vipEvents.find((x) => x.hasPhoneData === true) !== undefined;
-            const hasShirtData = vipEvents.find((x) => x.hasShirtData === true) !== undefined;
-            const hasNonUsaOrders = vipEvents.find((x) => x.hasNonUsaOrders === true) !== undefined;
-            let currencySymbol: string | undefined = undefined;
-            if (hasNonUsaOrders) {
-              const symbolOrder = vipEvents.find((x) => x.hasNonUsaOrders === true);
-              if (symbolOrder !== undefined) {
-                currencySymbol = symbolOrder.nonUsaCurrencySymbol;
-              }
-            }
-            const showServiceFees = viewServiceFees && !currentReportSelection.hideServiceFees;
-            const showRevenueData = viewRevenueData && !currentReportSelection.hideRevenue;
-            const csvData = exportCustomerDataToCsv(
-              response.events,
-              showServiceFees,
-              showRevenueData,
-              hasPhoneData,
-              hasShirtData,
-              hasNonUsaOrders,
-              currencySymbol,
-              isAdmin,
-            );
-            const fileName = getCsvFileNameFromReportSelection(currentReportSelection, 'customer');
-            downloadCsvFile(fileName, csvData);
-          }
-          dispatch(setIsLoading(false));
-        },
+      const sellerId = currentReportSelection.seller.sellerId;
+      const showServiceFees = viewServiceFees && !currentReportSelection.hideServiceFees;
+      const showRevenueData = viewRevenueData && !currentReportSelection.hideRevenue;
+      const showExtendedFees = viewExtendedFees && !currentReportSelection.hideServiceFees;
+      void downloadExport(
+        () => getCustomerDataCsv(sellerId, showServiceFees, showRevenueData, showExtendedFees),
+        getCsvFileNameFromReportSelection(currentReportSelection, 'customer'),
       );
     }
   };
@@ -191,6 +176,7 @@ export default function SalesBar() {
       setViewInactiveEvents(userHasPermission(user, EnumPermission.ViewInactiveEvents));
       setViewDeletedEvents(userHasPermission(user, EnumPermission.ViewDeletedEvents));
       setViewServiceFees(userHasPermission(user, EnumPermission.ViewServiceFees));
+      setViewExtendedFees(userHasPermission(user, EnumPermission.ViewExtendedFees));
       setViewRevenueControls(userHasPermission(user, EnumPermission.ViewRevenueControls));
       setCanExportData(userHasPermission(user, EnumPermission.ExportData));
       setCanExportCustomerData(userHasPermission(user, EnumPermission.ExportCustomerData));

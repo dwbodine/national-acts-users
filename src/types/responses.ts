@@ -113,6 +113,10 @@ export interface GetEventsResponse extends GetResponseBase {
   events?: VipEvent[];
 }
 
+export interface GetCsvResponse extends GetResponseBase {
+  csv?: string;
+}
+
 export interface GetToursResponse extends GetResponseBase {
   tours?: Tour[];
 }

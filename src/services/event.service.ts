@@ -9,6 +9,7 @@ import {
   getStatusCode,
 } from '@/lib/serviceResponses';
 import {
+  GetCsvResponse,
   GetDashboardOrdersResponse,
   GetEventResponse,
   GetEventsResponse,
@@ -335,6 +336,64 @@ export class EventService {
       response.error = getErrorMessage(
         err,
         'Unknown error while fetching events - please contact your administrator',
+      );
+    }
+
+    return response;
+  };
+
+  getEventSummaryCsv = async (
+    sellerId: number,
+    showServiceFees: boolean,
+    showRevenueData: boolean,
+    showExtendedFees: boolean = false,
+  ): Promise<GetCsvResponse> =>
+    await this.getEventExportCsv(
+      'summary',
+      sellerId,
+      showServiceFees,
+      showRevenueData,
+      showExtendedFees,
+    );
+
+  getCustomerDataCsv = async (
+    sellerId: number,
+    showServiceFees: boolean,
+    showRevenueData: boolean,
+    showExtendedFees: boolean = false,
+  ): Promise<GetCsvResponse> =>
+    await this.getEventExportCsv(
+      'customer-data',
+      sellerId,
+      showServiceFees,
+      showRevenueData,
+      showExtendedFees,
+    );
+
+  private getEventExportCsv = async (
+    exportType: 'summary' | 'customer-data',
+    sellerId: number,
+    showServiceFees: boolean,
+    showRevenueData: boolean,
+    showExtendedFees: boolean = false,
+  ): Promise<GetCsvResponse> => {
+    const url = `/events/export/${exportType}?sellerId=${sellerId}&showServiceFees=${Number(showServiceFees)}&showRevenueData=${Number(showRevenueData)}&showExtendedFees=${Number(showExtendedFees)}`;
+    const response: GetCsvResponse = {};
+    const headers = getAuthorizationHeader();
+
+    try {
+      const res = await this.instance.get<string>(url, {
+        headers,
+        responseType: 'text',
+      });
+      response.statusCode = res.status;
+      response.csv = res.data;
+    } catch (e) {
+      const err = e as AxiosError;
+      response.statusCode = getStatusCode(err);
+      response.error = getErrorMessage(
+        err,
+        'Unknown error while exporting event data - please contact your administrator',
       );
     }
 

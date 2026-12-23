@@ -102,6 +102,17 @@ describe('EventService', () => {
     expect(eventServiceMocks.post.mock.lastCall![1]).toMatchObject({ ticketIdList: [303] });
   });
 
+  it('requests the summary CSV from the authenticated export endpoint', async () => {
+    eventServiceMocks.get.mockResolvedValue({ data: '"Summary"\n', status: 200 });
+    const response = await createService().getEventSummaryCsv(9, true, false);
+
+    expect(response.csv).toBe('"Summary"\n');
+    expect(eventServiceMocks.get).toHaveBeenCalledWith(
+      '/events/export/summary?sellerId=9&showServiceFees=1&showRevenueData=0&showExtendedFees=0',
+      expect.objectContaining({ responseType: 'text' }),
+    );
+  });
+
   it('covers event service success paths and URL-building branches', async () => {
     eventServiceMocks.get
       .mockResolvedValueOnce({ data: [{ eventId: 1 }], status: 200 })
