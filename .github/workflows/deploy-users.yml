@@ -1,0 +1,118 @@
+name: Deploy Users to EC2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-users-release
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  AWS_DEFAULT_REGION: us-east-1
+  ECR_REPOSITORY: nationalactsvip/nationalactsusers
+  ECR_REGISTRY: 804363746695.dkr.ecr.us-east-1.amazonaws.com
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  validate:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Enable Yarn 4
+        run: corepack enable && corepack prepare yarn@4.17.0 --activate
+      - run: yarn install --immutable
+      - run: yarn sass
+      - run: yarn lint
+      - run: yarn typecheck
+      - run: yarn test
+      - run: yarn build
+      - name: Validate deployment tooling
+        run: |
+          bash -n aws/release-users.sh
+          python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
+
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEPLOY_INSTANCE_ID: ${{ vars.DEPLOY_INSTANCE_ID }}
+      DEPLOY_DIRECTORY: ${{ vars.DEPLOY_DIRECTORY }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check configuration
+        env:
+          ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          USERS_BUILD_ENV: ${{ secrets.USERS_BUILD_ENV }}
+        run: |
+          set -euo pipefail
+          : "${ROLE_ARN:?Set production variable AWS_DEPLOY_ROLE_ARN}"
+          : "${DEPLOY_INSTANCE_ID:?Set production variable DEPLOY_INSTANCE_ID}"
+          : "${DEPLOY_DIRECTORY:?Set production variable DEPLOY_DIRECTORY}"
+          : "${DEPLOY_USER:?Set production variable DEPLOY_USER}"
+          : "${USERS_BUILD_ENV:?Set production secret USERS_BUILD_ENV}"
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          allowed-account-ids: '804363746695'
+          role-duration-seconds: 7200
+          role-session-name: users-deploy-${{ github.run_id }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Prepare clean Docker build context
+        run: |
+          corepack enable
+          corepack prepare yarn@4.17.0 --activate
+          yarn install --immutable
+          yarn sass
+          # Dockerfile copies .yarn; it can be absent in a clean checkout.
+          mkdir -p .yarn
+      - name: Build and publish immutable Users image
+        env:
+          USERS_BUILD_ENV: ${{ secrets.USERS_BUILD_ENV }}
+        run: |
+          set -euo pipefail
+          mode="$(aws ecr describe-repositories --repository-names "$ECR_REPOSITORY" --query 'repositories[0].imageTagMutability' --output text)"
+          [[ "$mode" == IMMUTABLE ]] || { echo 'Enable ECR tag immutability before deploying'; exit 1; }
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+          digest="$(aws ecr list-images --repository-name "$ECR_REPOSITORY" --filter tagStatus=TAGGED --query "imageIds[?imageTag=='$REVISION'].imageDigest | [0]" --output text)"
+          if [[ "$digest" == None ]]; then
+            umask 077
+            build_env="$(mktemp)"
+            trap 'rm -f -- "$build_env"' EXIT
+            printf '%s\n' "$USERS_BUILD_ENV" > "$build_env"
+            DOCKER_BUILDKIT=1 docker build --no-cache --secret "id=_env,src=$build_env" \
+              --label "org.opencontainers.image.revision=$REVISION" \
+              -t "$ECR_REGISTRY/$ECR_REPOSITORY:$REVISION" .
+            docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$REVISION"
+            digest="$(aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=$REVISION" --query 'imageDetails[0].imageDigest' --output text)"
+          fi
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "USERS_IMAGE=$ECR_REGISTRY/$ECR_REPOSITORY@$digest" >> "$GITHUB_ENV"
+      - name: Release on EC2 and wait for result
+        run: python3 .github/scripts/deploy_ec2.py
+      - name: Log out of ECR
+        if: always()
+        run: docker logout "$ECR_REGISTRY"

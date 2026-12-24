@@ -20,3 +20,10 @@ Interesting points:
   - user activity tracking
 - uses a combo of Redux and Redux Persist to allow for better performance
 - main dash and all UI elements use RSuite for display
+
+## Deployment
+
+Use the manual **Deploy Users to EC2** GitHub Actions workflow to validate, build,
+publish to ECR, and deploy the Users service through SSM. See
+[GitHub Actions deployment setup](docs/github-actions-deployment.md) for the
+required GitHub environment, AWS permissions, EC2 prerequisites, and rollback steps.
