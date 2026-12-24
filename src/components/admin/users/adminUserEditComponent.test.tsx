@@ -238,7 +238,7 @@ describe('AdminUserEdit', () => {
     render(<AdminUserEdit />);
     await waitFor(() => expect(adminUserEditMocks.getAllRoles).toHaveBeenCalled());
 
-    const checkbox = screen.getByRole('checkbox', { name: 'Send nightly event report?' });
+    const checkbox = screen.getByRole('checkbox', { name: 'Send nightly event report to:' });
     const email = screen.getByLabelText('Nightly event report email (optional)');
     expect(checkbox).not.toBeChecked();
     expect(email).toBeDisabled();
@@ -269,7 +269,7 @@ describe('AdminUserEdit', () => {
     });
     render(<AdminUserEdit />);
     await waitFor(() => expect(adminUserEditMocks.getAllRoles).toHaveBeenCalled());
-    expect(screen.getByRole('checkbox', { name: 'Send nightly event report?' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Send nightly event report to:' })).toBeChecked();
     expect(screen.getByLabelText('Nightly event report email (optional)')).toBeEnabled();
     expect(screen.getByLabelText('Nightly event report email (optional)')).toHaveValue(
       'saved@example.com',
